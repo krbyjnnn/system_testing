@@ -7,11 +7,10 @@ import com.flowershop.flowershop.repository.OrderRepository;
 import com.flowershop.flowershop.repository.ProcurementRepository;
 import com.flowershop.flowershop.repository.ProductInventoryRepository;
 import com.flowershop.flowershop.repository.ProductRepository;
+import com.flowershop.flowershop.repository.ComponentRepository;
 import com.flowershop.flowershop.repository.ReturnsRepository;
 import com.flowershop.flowershop.repository.SalesPoint;
 import com.flowershop.flowershop.ui.SpringContext;
-import org.springframework.data.domain.PageRequest;
-
 import javax.swing.*;
 import javax.swing.border.Border;
 import java.awt.*;
@@ -38,14 +37,15 @@ public class DashboardPanel extends JPanel {
     private static final Color BLUE = new Color(13, 110, 253);
     private static final Color RED = new Color(220, 53, 69);
 
-    private final ProductRepository productRepository;
     private final ProductInventoryRepository productInventoryRepository;
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final ReturnsRepository returnsRepository;
     private final DisputeRepository disputeRepository;
     private final ComponentInventoryRepository componentInventoryRepository;
+    private final ComponentRepository componentRepository;
     private final ProcurementRepository procurementRepository;
+    private final ProductRepository productRepository;
 
     private final JLabel lblGrossTitle = new JLabel("Total Gross Sales (Daily)");
     private final JLabel lblGrossValue = new JLabel("₱0.00");
@@ -62,9 +62,9 @@ public class DashboardPanel extends JPanel {
     private final JLabel lblChartTitle = new JLabel("Sales Trend (Line Chart - Daily View)");
     private final JLabel lblTopTitle = new JLabel("Top Selling Products (Bar Chart - Daily View)");
     private final JLabel lblLowStock = new JLabel("0 Items");
+    private final JLabel lblOutOfStock = new JLabel("0 Items");
     private final JLabel lblSpoilage = new JLabel("0 Batches");
     private final JLabel lblDisputes = new JLabel("0 Cases");
-    private final JLabel lblSupplierOrders = new JLabel("0 Inbound");
 
     private final SalesChart salesChart = new SalesChart();
     private final BarChart barChart = new BarChart();
@@ -81,6 +81,7 @@ public class DashboardPanel extends JPanel {
         this.returnsRepository = SpringContext.getBean(ReturnsRepository.class);
         this.disputeRepository = SpringContext.getBean(DisputeRepository.class);
         this.componentInventoryRepository = SpringContext.getBean(ComponentInventoryRepository.class);
+        this.componentRepository = SpringContext.getBean(ComponentRepository.class);
         this.procurementRepository = SpringContext.getBean(ProcurementRepository.class);
 
         initUI();
@@ -185,12 +186,12 @@ public class DashboardPanel extends JPanel {
         row.setOpaque(false);
         row.add(createAlertCard(lblLowStock, "Low Stock Alerts", "Below safety threshold",
                 "View Inventory →", "INVENTORY", new Color(220, 53, 69)));
+        row.add(createAlertCard(lblOutOfStock, "Out of Stock Alerts", "Already sold out",
+                "View Inventory →", "INVENTORY", new Color(220, 53, 69)));
         row.add(createAlertCard(lblSpoilage, "Spoilage Risks / Review Batches", "Expired or nearing expiry",
                 "Review Batches →", "INVENTORY", new Color(255, 193, 7)));
         row.add(createAlertCard(lblDisputes, "Active Customer Disputes", "Requires owner attention",
                 "Resolve Disputes →", "DISPUTES", BLUE));
-        row.add(createAlertCard(lblSupplierOrders, "Pending Supplier Orders", "Track shipments",
-                "Check Status →", "SUPPLIERS", new Color(111, 66, 193)));
         return row;
     }
 
@@ -276,15 +277,15 @@ public class DashboardPanel extends JPanel {
     }
 
     private void loadAlertCards() {
-        long lowStock = componentInventoryRepository.findLowStock(PageRequest.of(0, 1)).getTotalElements();
-        long spoilage = componentInventoryRepository.findSpoilage(PageRequest.of(0, 1)).getTotalElements();
+        long lowStock = componentInventoryRepository.findLowStock() == null ? 0 : componentInventoryRepository.findLowStock().size();
+        long outOfStock = componentInventoryRepository.findOutOfStock() == null ? 0 : componentInventoryRepository.findOutOfStock().size();
+        long spoilage = componentInventoryRepository.findSpoilage() == null ? 0 : componentInventoryRepository.findSpoilage().size();
         long disputes = disputeRepository.findByStatus("Under Review").size();
-        long supplierOrders = procurementRepository.countByPaymentStatus("UNPAID");
 
         lblLowStock.setText(lowStock + (lowStock == 1 ? " Item" : " Items"));
+        lblOutOfStock.setText(outOfStock + (outOfStock == 1 ? " Item" : " Items"));
         lblSpoilage.setText(spoilage + (spoilage == 1 ? " Batch" : " Batches"));
         lblDisputes.setText(disputes + (disputes == 1 ? " Case" : " Cases"));
-        lblSupplierOrders.setText(supplierOrders + " Inbound");
     }
 
     private String periodName() {

@@ -45,7 +45,6 @@ public class ComponentPanel extends JPanel {
     private final ComponentInventoryRepository componentInventoryRepository;
     private final CategoryRepository categoryRepository;
     private final SupplierRepository supplierRepository;
-    private final StockReceivingService stockReceivingService;
     private final User currentUser;
     private final boolean readOnly; // view only: the add/edit form and the spoilage button are not shown
     private final AuditService auditService = SpringContext.getBean(AuditService.class);
@@ -76,6 +75,7 @@ public class ComponentPanel extends JPanel {
     private JButton btnSave;
     private JLabel lblMessage;
     private List<Category> categories = new ArrayList<>();
+    private StockReceivingService stockReceivingService;
     private Component editing = null; // null = adding a new component
 
     public ComponentPanel(

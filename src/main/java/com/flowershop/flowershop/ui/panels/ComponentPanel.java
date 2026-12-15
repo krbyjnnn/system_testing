@@ -389,6 +389,8 @@ public class ComponentPanel extends JPanel {
         Long componentId = batch.getComponent().getComponentId();
 
         JSpinner spnQty = new JSpinner(new SpinnerNumberModel(available, 1, available, 1));
+        JFormattedTextField quantityField = ((JSpinner.DefaultEditor) spnQty.getEditor()).getTextField();
+        quantityField.setFocusLostBehavior(JFormattedTextField.PERSIST);
         JComboBox<String> cmbReason = new JComboBox<>(SpoilageService.REASONS);
         cmbReason.setSelectedItem(expired ? "Expired" : "Wilted");
 
@@ -404,7 +406,23 @@ public class ComponentPanel extends JPanel {
             return;
         }
 
+        try {
+            spnQty.commitEdit();
+        } catch (java.text.ParseException | IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Enter a whole quantity from 1 to " + available + ".",
+                    "Invalid Quantity", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
         int qty = (Integer) spnQty.getValue();
+        if (qty < 1 || qty > available) {
+            JOptionPane.showMessageDialog(this,
+                    "Enter a quantity from 1 to " + available + ".",
+                    "Invalid Quantity", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
         try {
             spoilageService.logSpoilage(currentUser, batch.getCbatchId(), qty, (String) cmbReason.getSelectedItem());
             loadData();

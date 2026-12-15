@@ -10,7 +10,6 @@ import com.flowershop.flowershop.repository.OrderItemRepository;
 import com.flowershop.flowershop.repository.ReturnsRepository;
 import com.flowershop.flowershop.service.AuditService;
 import com.flowershop.flowershop.ui.SpringContext;
-import com.flowershop.flowershop.util.InputRules;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -170,7 +169,6 @@ public class ReturnsPanel extends JPanel {
         cmbItem = new JComboBox<>();
         spnQty = new JSpinner(new SpinnerNumberModel(1, 1, 999, 1));
         txtRefund = new JTextField();
-        InputRules.decimalOnly(txtRefund);
 
         cmbItem.addActionListener(e -> onItemChanged());
         spnQty.addChangeListener(e -> fillRefund());
@@ -462,6 +460,19 @@ public class ReturnsPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Refund amount cannot be negative.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        if (refund.compareTo(BigDecimal.ZERO) == 0) {
+            JOptionPane.showMessageDialog(this, "Refund amount must be greater than zero.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        BigDecimal maxRefund = maxRefundFor(item, qty,
+                returnsRepository.findByOrderOrderId(selectedDispute.getOrder().getOrderId()));
+        if (refund.compareTo(maxRefund) > 0) {
+            JOptionPane.showMessageDialog(this,
+                    "Refund cannot exceed " + peso(maxRefund) + " for this item and quantity.",
+                    "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
 
         // The reason column holds 255 characters, the complaint can be longer
         String reason = selectedDispute.getComplaint();
@@ -484,7 +495,25 @@ public class ReturnsPanel extends JPanel {
         }
     }
 
-    // Refund = unit price x quantity, but the user can still edit it
+    static BigDecimal maxRefundFor(OrderItem item, int quantity, List<Returns> previousReturns) {
+        BigDecimal remainingLineValue = item.getSubtotal();
+        for (Returns previous : previousReturns) {
+            if (previous.getOrderItem() != null
+                    && item.getOrderItemId() != null
+                    && item.getOrderItemId().equals(previous.getOrderItem().getOrderItemId())
+                    && !FAILED.equals(previous.getStatus())) {
+                remainingLineValue = remainingLineValue.subtract(previous.getRefundAmount());
+            }
+        }
+        if (remainingLineValue.compareTo(BigDecimal.ZERO) < 0) {
+            remainingLineValue = BigDecimal.ZERO;
+        }
+
+        BigDecimal valueForQuantity = item.getUnitPrice().multiply(BigDecimal.valueOf(quantity));
+        return valueForQuantity.min(remainingLineValue);
+    }
+
+    // Prefill with the sale price for the selected quantity; users may enter a smaller refund.
     private void fillRefund() {
         int index = cmbItem.getSelectedIndex();
         if (index < 0 || index >= formItems.size()) {

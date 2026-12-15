@@ -1016,6 +1016,8 @@ public class ProductPanel extends JPanel {
             showMessage(lblMakeMessage, qty + " made. Oldest component batches used first.", false);
         } catch (Exception ex) {
             showMessage(lblMakeMessage, ex.getMessage(), true);
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Unable to Make Product",
+                    JOptionPane.ERROR_MESSAGE);
         }
     }
 

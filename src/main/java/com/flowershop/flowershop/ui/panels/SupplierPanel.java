@@ -1129,7 +1129,8 @@ public class SupplierPanel extends JPanel {
 
         String email = txtEmail.getText().trim();
         if (!email.isEmpty() && !InputRules.isEmail(email)) {
-            JOptionPane.showMessageDialog(this, "Enter a valid email, like name@email.com.", "Warning", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Enter a valid email address, like name@example.com.",
+                    "Warning", JOptionPane.WARNING_MESSAGE);
             return;
         }
 

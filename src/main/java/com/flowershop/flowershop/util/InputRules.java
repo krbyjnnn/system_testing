@@ -5,8 +5,14 @@ import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
+import java.util.regex.Pattern;
 
 public final class InputRules {
+
+    private static final Pattern EMAIL_LOCAL_PART = Pattern.compile(
+            "^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*$");
+    private static final Pattern EMAIL_DOMAIN = Pattern.compile(
+            "^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}$");
 
     private InputRules() {
     }
@@ -24,7 +30,17 @@ public final class InputRules {
     }
 
     public static boolean isEmail(String text) {
-        return text.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z]{2,})+$");
+        if (text == null || text.length() > 254) {
+            return false;
+        }
+
+        int at = text.indexOf('@');
+        if (at < 1 || at != text.lastIndexOf('@') || at > 64 || at == text.length() - 1) {
+            return false;
+        }
+
+        return EMAIL_LOCAL_PART.matcher(text.substring(0, at)).matches()
+                && EMAIL_DOMAIN.matcher(text.substring(at + 1)).matches();
     }
 
     private static void apply(JTextField field, String regex, int maxLength) {

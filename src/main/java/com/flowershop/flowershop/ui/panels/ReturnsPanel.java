@@ -7,6 +7,7 @@ import com.flowershop.flowershop.model.Returns;
 import com.flowershop.flowershop.model.User;
 import com.flowershop.flowershop.repository.DisputeRepository;
 import com.flowershop.flowershop.repository.OrderItemRepository;
+import com.flowershop.flowershop.repository.PaymentRepository;
 import com.flowershop.flowershop.repository.ReturnsRepository;
 import com.flowershop.flowershop.service.AuditService;
 import com.flowershop.flowershop.ui.SpringContext;
@@ -29,6 +30,7 @@ public class ReturnsPanel extends JPanel {
     private final ReturnsRepository returnsRepository;
     private final DisputeRepository disputeRepository;
     private final OrderItemRepository orderItemRepository;
+    private final PaymentRepository paymentRepository;
     private final AuditService auditService = SpringContext.getBean(AuditService.class);
 
     private JTable disputeTable;
@@ -60,12 +62,14 @@ public class ReturnsPanel extends JPanel {
             User currentUser,
             ReturnsRepository returnsRepository,
             DisputeRepository disputeRepository,
-            OrderItemRepository orderItemRepository
+            OrderItemRepository orderItemRepository,
+            PaymentRepository paymentRepository
     ) {
         this.currentUser = currentUser;
         this.returnsRepository = returnsRepository;
         this.disputeRepository = disputeRepository;
         this.orderItemRepository = orderItemRepository;
+        this.paymentRepository = paymentRepository;
 
         initUI();
         loadData();
@@ -284,6 +288,12 @@ public class ReturnsPanel extends JPanel {
             return;
         }
 
+        if (!isFullyPaid(dispute.getOrder())) {
+            setHint(orderLabel(dispute.getOrder()) + " has an unpaid balance and cannot be returned or refunded.");
+            setFormEnabled(false);
+            return;
+        }
+
         Long orderId = dispute.getOrder().getOrderId();
         List<OrderItem> items = orderItemRepository.findByOrderOrderId(orderId);
         List<Returns> earlier = returnsRepository.findByOrderOrderId(orderId);
@@ -439,6 +449,13 @@ public class ReturnsPanel extends JPanel {
             return;
         }
 
+        if (!isFullyPaid(selectedDispute.getOrder())) {
+            JOptionPane.showMessageDialog(this,
+                    "This order has an unpaid balance and cannot be returned or refunded.",
+                    "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
         int index = cmbItem.getSelectedIndex();
         OrderItem item = formItems.get(index);
         int qty = (Integer) spnQty.getValue();
@@ -513,6 +530,16 @@ public class ReturnsPanel extends JPanel {
         return valueForQuantity.min(remainingLineValue);
     }
 
+    static boolean isFullyPaid(Order order, BigDecimal paidAmount) {
+        return order != null
+                && order.getTotalAmount() != null
+                && (paidAmount == null ? BigDecimal.ZERO : paidAmount).compareTo(order.getTotalAmount()) >= 0;
+    }
+
+    private boolean isFullyPaid(Order order) {
+        return isFullyPaid(order, paymentRepository.sumPaidByOrder(order.getOrderId()));
+    }
+
     // Prefill with the sale price for the selected quantity; users may enter a smaller refund.
     private void fillRefund() {
         int index = cmbItem.getSelectedIndex();
@@ -536,6 +563,13 @@ public class ReturnsPanel extends JPanel {
         if (!TO_RETURN.equals(r.getStatus())) {
             JOptionPane.showMessageDialog(this,
                     "Only returns with status \"To Return\" can be changed.",
+                    "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (RETURNED.equals(newStatus) && !isFullyPaid(r.getOrder())) {
+            JOptionPane.showMessageDialog(this,
+                    "This order has an unpaid balance and cannot be refunded.",
                     "Warning", JOptionPane.WARNING_MESSAGE);
             return;
         }

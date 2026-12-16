@@ -22,6 +22,7 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.io.File;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -802,6 +803,11 @@ public class ProductPanel extends JPanel {
         }
         if (price == null || price.compareTo(new BigDecimal("99999999.99")) > 0) {
             showMessage(lblMessage, "Enter a valid selling price.", true);
+            return;
+        }
+        price = price.setScale(2, RoundingMode.HALF_UP);
+        if (price.compareTo(BigDecimal.ZERO) <= 0) {
+            showMessage(lblMessage, "Selling price must be at least ₱0.01.", true);
             return;
         }
 

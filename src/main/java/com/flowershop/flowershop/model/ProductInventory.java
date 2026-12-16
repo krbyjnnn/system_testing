@@ -108,6 +108,11 @@ public class ProductInventory {
     public LocalDate getExpiryDate() { 
         return expiryDate; 
     }
+
+    public boolean isExpiredOn(LocalDate date) {
+        return expiryDate != null && expiryDate.isBefore(date);
+    }
+
     public void setExpiryDate(LocalDate expiryDate) { 
         this.expiryDate = expiryDate; 
     }

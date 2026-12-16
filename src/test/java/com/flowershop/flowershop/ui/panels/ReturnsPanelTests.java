@@ -1,5 +1,6 @@
 package com.flowershop.flowershop.ui.panels;
 
+import com.flowershop.flowershop.model.Order;
 import com.flowershop.flowershop.model.OrderItem;
 import com.flowershop.flowershop.model.Returns;
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,8 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReturnsPanelTests {
 
@@ -33,6 +36,14 @@ class ReturnsPanelTests {
         Returns failed = new Returns(null, item, "reason", 1, new BigDecimal("1500.00"), "Failed to Return");
 
         assertEquals(0, ReturnsPanel.maxRefundFor(item, 1, List.of(failed)).compareTo(new BigDecimal("999.00")));
+    }
+
+    @Test
+    void unpaidOrdersAreNotEligibleForReturns() {
+        Order order = new Order(null, null, "PICK-UP", "PENDING", null, null, new BigDecimal("100.00"));
+
+        assertFalse(ReturnsPanel.isFullyPaid(order, new BigDecimal("30.00")));
+        assertTrue(ReturnsPanel.isFullyPaid(order, new BigDecimal("100.00")));
     }
 
     private OrderItem orderItem(Long id, int quantity, String unitPrice, String subtotal) {

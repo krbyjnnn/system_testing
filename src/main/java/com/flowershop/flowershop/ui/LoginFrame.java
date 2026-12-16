@@ -2,6 +2,7 @@ package com.flowershop.flowershop.ui;
 
 import com.flowershop.flowershop.repository.UserRepository;
 import com.flowershop.flowershop.service.AuditService;
+import com.flowershop.flowershop.util.PasswordHasher;
 
 import javax.swing.*;
 import java.awt.*;
@@ -81,7 +82,27 @@ public class LoginFrame extends JFrame {
         AuditService auditService = SpringContext.getBean(AuditService.class);
 
         userRepository.findByUsername(username).ifPresentOrElse(user -> {
-            if (user.getPasswordHash().equals(password)) {
+            if (PasswordHasher.matches(password, user.getPasswordHash())) {
+                if (!"ACTIVE".equals(user.getStatus())) {
+                    auditService.log(user, "Failed login", "AUTH", "Inactive account login attempt for " + username);
+                    JOptionPane.showMessageDialog(this,
+                            "This account is inactive. Please contact your administrator or manager for help.",
+                            "Account Inactive", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                if (!PasswordHasher.isHashed(user.getPasswordHash())) {
+                    try {
+                        user.setPasswordHash(PasswordHasher.hash(password));
+                        userRepository.save(user);
+                    } catch (RuntimeException ex) {
+                        JOptionPane.showMessageDialog(this,
+                                "Could not secure the account password: " + ex.getMessage(),
+                                "Error", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+                }
+
                 auditService.log(user, "Login", "AUTH", username + " logged in");
 
                 JOptionPane.showMessageDialog(this, "Welcome, " + user.getFullName() + " [" + user.getRole() + "]", "Login Successful", JOptionPane.INFORMATION_MESSAGE);
@@ -97,7 +118,8 @@ public class LoginFrame extends JFrame {
 
             } else {
                 auditService.log(user, "Failed login", "AUTH", "Wrong password for " + username);
-                JOptionPane.showMessageDialog(this, "Invalid password.", "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Incorrect password. Please try again.",
+                        "Login Failed", JOptionPane.ERROR_MESSAGE);
             }
         }, () -> {
             auditService.log(null, "Failed login", "AUTH", "Unknown username: " + username);

@@ -322,7 +322,11 @@ public class POSPanel extends JPanel {
     // Load active products (and their stock) as cards
     public void loadProducts() {
         stock.clear();
+        LocalDate today = LocalDate.now();
         for (ProductInventory batch : productInventoryRepository.findAll()) {
+            if (batch.isExpiredOn(today) || batch.getQuantityOnHand() <= 0) {
+                continue;
+            }
             Long id = batch.getProduct().getProductId();
             int current = stock.containsKey(id) ? stock.get(id) : 0;
             stock.put(id, current + batch.getQuantityOnHand());

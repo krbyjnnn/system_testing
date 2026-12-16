@@ -5,6 +5,7 @@ import com.flowershop.flowershop.repository.UserRepository;
 import com.flowershop.flowershop.service.AuditService;
 import com.flowershop.flowershop.service.VoidService;
 import com.flowershop.flowershop.ui.SpringContext;
+import com.flowershop.flowershop.util.PasswordHasher;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -353,16 +354,26 @@ public class UserPanel extends JPanel {
 
         // Save
         User user = isNew ? new User() : editingUser;
-        user.setFullName(fullName);
-        user.setUsername(username);
-        if (!password.isEmpty()) {
-            user.setPasswordHash(password);
-        }
         String oldRole = user.getRole();
         String newRole = (String) cmbRole.getSelectedItem();
-        user.setRole(newRole);
+        if (!isNew
+                && editingUser.getUserId().equals(currentUser.getUserId())
+                && "OWNER".equalsIgnoreCase(oldRole)
+                && !"OWNER".equalsIgnoreCase(newRole)) {
+            JOptionPane.showMessageDialog(this,
+                    "You cannot change your own Owner role.",
+                    "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
 
         try {
+            user.setFullName(fullName);
+            user.setUsername(username);
+            if (!password.isEmpty()) {
+                user.setPasswordHash(PasswordHasher.hash(password));
+            }
+            user.setRole(newRole);
+
             userRepository.save(user);
             if (isNew) {
                 auditService.log(currentUser, "User created", "USERS", username + ", role " + newRole);

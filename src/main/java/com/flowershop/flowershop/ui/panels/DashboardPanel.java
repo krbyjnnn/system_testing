@@ -50,7 +50,7 @@ public class DashboardPanel extends JPanel {
     private final JLabel lblGrossTitle = new JLabel("Total Gross Sales (Daily)");
     private final JLabel lblGrossValue = new JLabel("₱0.00");
     private final JLabel lblGrossSub = new JLabel(" ");
-    private final JLabel lblProfitTitle = new JLabel("Net Profit & Margin (Daily)");
+    private final JLabel lblProfitTitle = new JLabel("Net Profit / Loss (Daily)");
     private final JLabel lblProfitValue = new JLabel("₱0.00");
     private final JLabel lblProfitSub = new JLabel(" ");
     private final JLabel lblItemsTitle = new JLabel("Total Items Sold (Daily)");
@@ -339,7 +339,7 @@ public class DashboardPanel extends JPanel {
         BigDecimal net = sales.subtract(refunds).subtract(purchases);
         double margin = sales.signum() > 0 ? net.doubleValue() * 100 / sales.doubleValue() : 0;
 
-        lblProfitTitle.setText("Net Profit & Margin (" + name + ")");
+        lblProfitTitle.setText("Net Profit / Loss (" + name + ")");
         lblProfitValue.setText((net.signum() < 0 ? "-" : "") + money(net.abs()));
         lblProfitValue.setForeground(net.signum() < 0 ? RED : TEXT);
         lblProfitSub.setText(String.format("%.1f%% Margin", margin));

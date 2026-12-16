@@ -141,7 +141,8 @@ public class MainFrame extends JFrame {
                             currentUser,
                             SpringContext.getBean(ReturnsRepository.class),
                             SpringContext.getBean(DisputeRepository.class),
-                            SpringContext.getBean(OrderItemRepository.class)
+                            SpringContext.getBean(OrderItemRepository.class),
+                            SpringContext.getBean(PaymentRepository.class)
                     ),
                     "RETURNS"
             );

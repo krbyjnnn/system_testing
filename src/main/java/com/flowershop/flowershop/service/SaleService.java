@@ -171,12 +171,16 @@ public class SaleService {
                 .thenComparing(ProductInventory::getDateReceived)
                 .thenComparing(ProductInventory::getPbatchId));
 
+        LocalDate today = LocalDate.now();
         int remaining = qty;
         for (ProductInventory batch : batches) {
             if (remaining == 0) {
                 break;
             }
             if (!batch.getProduct().getProductId().equals(product.getProductId())) {
+                continue;
+            }
+            if (batch.isExpiredOn(today) || batch.getQuantityOnHand() <= 0) {
                 continue;
             }
             int take = Math.min(remaining, batch.getQuantityOnHand());
